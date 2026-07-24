@@ -3545,14 +3545,23 @@ draw_hud:
 
             mov a1, LEFT_EDGE
             mov a2, TOP_EDGE + 56
-            cal draw_string
+            cal draw_string_small
 
+            mov a0, HUD_SPRITESHEET
             mov a1, LEFT_EDGE
+            mov a2, TOP_EDGE + 72
+            mov a3, 80
+            mov a4, 0
+            vmov a5..a6, 8
+            mov a7, 0
+            syscall SYS_DRAW_TEXTURE_REGION
+
+            mov a1, LEFT_EDGE + 10
             mov a2, TOP_EDGE + 72
             mov a0, STRINGS.X
             cmp gt, s5, 3
             mvc a0, STRINGS.VAL
-            cal draw_string
+            cal draw_string_small
 
             lod f32t, t0, visible_editor_value_x_f
             lod u16t, t3, visible_editor_value_x
@@ -3572,21 +3581,30 @@ draw_hud:
                 cal int_to_ascii
             @endif2:
             mov a0, buffer
-            mov a1, LEFT_EDGE + 32
+            mov a1, LEFT_EDGE + 8*2 + 10
             mov a2, TOP_EDGE + 72
             cmp gt, s5, 3
-            mvc a1, LEFT_EDGE + 64
-            cal draw_string
+            mvc a1, LEFT_EDGE + 8*4 + 10
+            cal draw_string_small
 
             cmp eq, s5, 8
             jtr @skip+
 
+            mov a0, HUD_SPRITESHEET
             mov a1, LEFT_EDGE
+            mov a2, TOP_EDGE + 88
+            mov a3, 80
+            mov a4, 8
+            vmov a5..a6, 8
+            mov a7, 0
+            syscall SYS_DRAW_TEXTURE_REGION
+
+            mov a1, LEFT_EDGE + 10
             mov a2, TOP_EDGE + 88
             mov a0, STRINGS.Y
             cmp gt, s5, 3
             mvc a0, STRINGS.SCALE
-            cal draw_string
+            cal draw_string_small
 
             lod f32t, t1, visible_editor_value_y_f
             lod i8t, t2, visible_editor_value_scale
@@ -3600,11 +3618,11 @@ draw_hud:
             cal float_to_ascii
 
             mov a0, buffer
-            mov a1, LEFT_EDGE + 32
+            mov a1, LEFT_EDGE + 8*2 + 10
             mov a2, TOP_EDGE + 88
             cmp gt, s5, 3
-            mvc a1, LEFT_EDGE + 96
-            cal draw_string
+            mvc a1, LEFT_EDGE + 8*6 + 10
+            cal draw_string_small
 
             lod f32t, t0, visible_editor_value_x_f
             lod f32t, t1, visible_editor_value_y_f
@@ -3794,6 +3812,51 @@ draw_string:
         jtr @loop-
         mov a1, s1
         add a2, 16
+        jmp @loop-
+    @endloop:
+    inc s0
+    vpop a3..a7
+    sub a0, s0, s3
+    vpop s0..s3
+    ret
+
+#-------------------------------------------------------------------------------
+sbmk "Draw String Small"
+draw_string_small:
+    # > a0*: String address
+    # > a1..a2: Draw position
+    # < a0: String size
+    # < a1..a2: End position
+
+    vpsh s0..s3
+    vmov s0..s2, a0..
+    mov s3, a0
+    vpsh a3..a7
+    mov a0, FONT_SPRITESHEET
+    vmov a5..a6, 8
+    mov a7, 0
+    @loop:
+        lod u8t, t0, s0
+        cmp eq, t0, 0
+        jtr @endloop+
+        cmp eq, t0, NEWLINE
+        mvc a1, SCREEN_WIDTH
+        jtr @skipdraw+
+        cmp gt, t0, 96 # if lowercase, convert to uppercase
+        sel t1, 64, 32
+        sub t0, t1
+        mod a3, t0, 13
+        div a4, t0, 13
+        mul a3, 8
+        fma a4, 8, 80
+        syscall SYS_DRAW_TEXTURE_REGION
+        add a1, 8
+        @skipdraw:
+        inc s0
+        cmp lt, a1, SCREEN_WIDTH
+        jtr @loop-
+        mov a1, s1
+        add a2, 8
         jmp @loop-
     @endloop:
     inc s0
