@@ -69,7 +69,7 @@ def EDITOR_VALUE_INPUT_TIMER 0.25
 #-------------------------------------------------------------------------------
 sbmk "Simulation Settings"
 
-def TIME_SCALE 1.0 # How fast the simulation runs. Must be greater than 0 or things dont work
+#def TIME_SCALE 1.0 # How fast the simulation runs. Must be greater than 0 or things dont work
 
 #-------------------------------------------------------------------------------
 sbmk "Visualization Settings"
@@ -85,7 +85,7 @@ def GROUNDED_DISTANCE 1.0
 
 def DRAW_BODY_VELOCITIES false # Draw velocity vectors for bodies (relative to the player)
 def DRAW_PLAYER_VELOCITY false # Draw velocity vector for the player (relative to the 'global position')
-def DRAW_ROTATIONAL_VELOCITY true   # Add visual indicator to show planet rotation
+def SHOW_ROTATION true   # Add visual indicator to show body rotation
 def VELOCITY_VISUAL_SCALE 1.0       # How much velocity vectors should be scaled
 def VELOCITY_VECTOR_START_LUMA 10
 def VELOCITY_VECTOR_END_LUMA 255
@@ -157,6 +157,8 @@ STRINGS:
     .FINISH: emb string ":FINISH"
     .S_TRUE: emb string "TRUE"
     .S_FALSE: emb string "FALSE"
+    .LARR: emb string "<"
+    .RARR: emb string ">"
 
 
 
@@ -327,6 +329,7 @@ current_menu_selection: emb u8t 0 # Which item on a menu is selected
 distance_scale: emb f32t 1.0 # Distance per pixel in km
 zoom_value: emb i8t 0 # How far the camera is zoomed out
 dt: emb f32t 0.0 # DeltaTime
+time_scale: emb f32t 1.0 # How fast the simulation runs
 
 bg_offset_x: emb f32t 0.0
 bg_offset_y: emb f32t 0.0
@@ -852,17 +855,19 @@ game_screen_update:
     mov s0, 0
     cal check_player_input
     cal update_gravity
-    cal update_collisions
     cal update_positions
+    cal update_collisions
     cal update_velocities
     cal update_smoke
     @iterate_update: # Iterate for larger timescales
         fadd s0, 1.0
-        cmp flt, s0, TIME_SCALE
+        lod f32t, t0, time_scale
+        cmp flt, s0, t0
         jfs @end+
+        yield
         cal update_gravity
-        cal update_collisions
         cal update_positions
+        cal update_collisions
         cal update_velocities
         cal update_smoke
         jmp @iterate_update-
@@ -1004,7 +1009,7 @@ game_screen_input:
         cala t4 # Call function tied to selected option
 
         str u8t, player_move_initialized, false
-        str u8t, debounce_check, true
+        #str u8t, debounce_check, true
         jmp @end_input+
     @endif:
 
@@ -1085,12 +1090,12 @@ MAIN_MENU:
 
 sbmk "Pause Menu"
 PAUSE_MENU:
-    def .POS_X SCREEN_WIDTH/2 - 112
-    def .POS_Y SCREEN_HEIGHT/2 - 48
-    .MENU_NAME: emb string "GAME PAUSED\n"
-    def .OPTIONS_COUNT 5
-    .OPTION_NAMES: emb string "TOGGLE EDITOR\n\n\0","SYSTEM SLOT:\n\0","SAVE SYSTEM\n\0","LOAD SYSTEM\n\0","EXIT SYSTEM\n\0"
-    .OPTION_FUNCS: emb u32t .toggle_editor, .system_slot, .save_system, .reset, .exit_system
+    def .POS_X SCREEN_WIDTH/2 - 128
+    def .POS_Y SCREEN_HEIGHT/2 - 80
+    .MENU_NAME: emb string "   GAME PAUSED\n"
+    def .OPTIONS_COUNT 6
+    .OPTION_NAMES: emb string "TOGGLE EDITOR\n\n\0TIME SCALE:\n\n\0","SYSTEM SLOT:\n\0","SAVE SYSTEM\n\0","LOAD SYSTEM\n\0","EXIT SYSTEM\n\0"
+    .OPTION_FUNCS: emb u32t .toggle_editor, .set_time_scale, .system_slot, .save_system, .reset, .exit_system
 
     .toggle_editor:
         mov cr, a3
@@ -1105,6 +1110,17 @@ PAUSE_MENU:
         str u8t, current_menu_selection, 0
         @end:
 
+        ret
+
+    .set_time_scale:
+        lod f32t, t0, time_scale
+        fctf t1, a1
+        mov cr, a3
+        sel t2, 10.0, 0.1
+        fmul t1, t2
+        fadd t0, t1
+        fmax t0, 0.1
+        str f32t, time_scale, t0
         ret
 
     .system_slot:
@@ -1400,7 +1416,7 @@ load_string:
     # < a0: String size
 
     mov t0, a0
-    mov a0, zr
+    mov a0, 0
     @loop:
         add t1, t0, a0
         add t2, buffer, a0
@@ -1590,6 +1606,11 @@ update_gravity:
             cmp eq, s1, s0
             jtr @skip2+
 
+            mov a0, s0
+            mov a1, s1
+            cal check_collision
+            jtr @skip2+
+
 
             cea system_bodies, s0, BODY.SIZE
             lde f32t, a0, BODY.X
@@ -1608,9 +1629,10 @@ update_gravity:
             # Apply dt and timescale
             lod f32t, t4, dt
             @if_timescale_lt_1:
-                cmp flt, TIME_SCALE, 1.0
+                lod f32t, t0, time_scale
+                cmp flt, t0, 1.0
                 jfs @endif+
-                fmul t4, TIME_SCALE
+                fmul t4, t0
             @endif:
             fmul a0, t4
             fmul a1, t4
@@ -1648,9 +1670,10 @@ update_gravity:
         # Apply dt and timescale
         lod f32t, t4, dt
         @if_timescale_lt_1:
-            cmp flt, TIME_SCALE, 1.0
+            lod f32t, t10, time_scale
+            cmp flt, t10, 1.0
             jfs @endif+
-            fmul t4, TIME_SCALE
+            fmul t4, t10
         @endif:
         fmul a0, t4
         fmul a1, t4
@@ -1726,11 +1749,12 @@ update_positions:
 
         # Apply timescale
         @if_timescale_lt_1:
-            cmp flt, TIME_SCALE, 1.0
+            lod f32t, t10, time_scale
+            cmp flt, t10, 1.0
             jfs @endif+
-            fmul t2, TIME_SCALE
-            fmul t3, TIME_SCALE
-            fmul t5, TIME_SCALE
+            fmul t2, t10
+            fmul t3, t10
+            fmul t5, t10
         @endif:
         fadd t0, t2
         fadd t1, t3
@@ -1764,10 +1788,11 @@ update_positions:
     fmul t2, s1
     fmul t3, s1
     @if_timescale_lt_1:
-        cmp flt, TIME_SCALE, 1.0
+        lod f32t, t10, time_scale
+        cmp flt, t10, 1.0
         jfs @endif+
-        fmul t2, TIME_SCALE
-        fmul t3, TIME_SCALE
+        fmul t2, t10
+        fmul t3, t10
     @endif:
     fadd t0, t2
     fadd t1, t3
@@ -1851,7 +1876,7 @@ update_collisions:
     # s0: body1 index
     # s1: body2 index
 
-    vpsh s0..s1
+    vpsh s0..s3
 
     mov s0, 0
     mov s4, 0
@@ -1899,37 +1924,6 @@ update_collisions:
             lde f32t, t9, BODY.M
 
             vpsh t0..t9
-            vmov a0..a1, t0..
-            vmov a2..a3, t5..
-            mov a4, t9
-            cal get_gravity_vector
-            vpop t0..t9
-            lod u8t, t10, dt
-            vfmul a0..a1, dt
-            @if_timescale_lt_1:
-                cmp flt, TIME_SCALE, 1.0
-                jfs @endif+
-                vfmul a0..a1, TIME_SCALE
-            @endif:
-            vfsub t2..t3, a0..
-
-            vpsh t0..t9
-            vmov a0..a1, t5..
-            vmov a2..a3, t0..
-            mov a4, t4
-            cal get_gravity_vector
-            vpop t0..t9
-            lod u8t, t10, dt
-            vfmul a0..a1, dt
-            @if_timescale_lt_1:
-                cmp flt, TIME_SCALE, 1.0
-                jfs @endif+
-                vfmul a0..a1, TIME_SCALE
-            @endif:
-            vfsub t7..t8, a0..
-
-
-            vpsh t0..t9
             vmov a0..a9, t0..
             cal get_collision_vector
             vpop t0..t9
@@ -1937,124 +1931,153 @@ update_collisions:
             mov t1, a1
 
             # Apply impulses
-            vpsh t0..t1
+            vpsh t0..t9
             mov a2, s1
             cal apply_impulse
-            vpop t0..t1
+            vpop t0..t9
+            vpsh t0..t9
             fmul a0, -1.0, t0
             fmul a1, -1.0, t1
             mov a2, s0
             cal apply_impulse
+            vpop t0..t9
 
-            cmp fgt, t9, t4
-            sel t0, s1, s0
-            sel t1, s0, s1
+            @if_solid: # Cancel out the gravity vector if both bodies are solid
+                cea system_bodies, s0, BODY.SIZE
+                lde u8t, t10, BODY.IS_SOLID
+                cea system_bodies, s1, BODY.SIZE
+                lde u8t, t11, BODY.IS_SOLID
+                and cr, t10, t11
+                jfs @else+
 
-            cea system_bodies, t0, BODY.SIZE
-            lde f32t, t2, BODY.X
-            lde f32t, t3, BODY.Y
-            lde f32t, t4, BODY.R
-            lde f32t, t8, BODY.VX
-            lde f32t, t9, BODY.VY
-            cea system_bodies, t1, BODY.SIZE
-            lde f32t, t5, BODY.X
-            lde f32t, t6, BODY.Y
-            lde f32t, t7, BODY.R
-            lde f32t, t10, BODY.VX
-            lde f32t, t11, BODY.VY
-            #lod f32t, t12, dt
-            #vfmul t8..t11, t12
-            #vfadd t2..t3, t8..
-            #vfadd t5..t6, t10..
-            fsub a0, t5, t2
-            fsub a1, t6, t3
-            vpsh t0..t7
-            cal normal_vector
-            vpop t0..t7
+                vpsh t0..t9
+                vmov a0..a1, t0..
+                vmov a2..a3, t5..
+                mov a4, t9
+                cal get_gravity_vector
+                vpop t0..t9
+                lod u8t, t10, dt
+                vfmul a0..a1, t10
+                @if_timescale_lt_1:
+                    lod f32t, t10, time_scale
+                    cmp flt, t10, 1.0
+                    jfs @endif+
+                    vfmul a0..a1, t10
+                @endif:
+                vfsub t2..t3, a0..
 
-            fadd t8, t4, t7
-            ffma t5, a0, t8, t2
-            ffma t6, a1, t8, t3
+                vpsh t0..t9
+                vmov a0..a1, t5..
+                vmov a2..a3, t0..
+                mov a4, t4
+                cal get_gravity_vector
+                vpop t0..t9
+                lod u8t, t10, dt
+                vfmul a0..a1, t10
+                @if_timescale_lt_1:
+                    lod f32t, t10, time_scale
+                    cmp flt, t10, 1.0
+                    jfs @endif+
+                    vfmul a0..a1, t10
+                @endif:
+                vfsub t7..t8, a0..
 
+                # This causes weird acceleration so I'm not using this anymore
+                # Set the lighter body to be outside the heavier one
+                #cmp fgt, t9, t4
+                #sel t0, s1, s0
+                #sel t1, s0, s1
 
-            cea system_bodies, t1, BODY.SIZE
-            ste f32t, BODY.X, t5
-            ste f32t, BODY.Y, t6
+                #cea system_bodies, t0, BODY.SIZE
+                #lde f32t, t2, BODY.X
+                #lde f32t, t3, BODY.Y
+                #lde f32t, t4, BODY.R
+                #cea system_bodies, t1, BODY.SIZE
+                #lde f32t, t5, BODY.X
+                #lde f32t, t6, BODY.Y
+                #lde f32t, t7, BODY.R
 
+                #fsub a0, t5, t2
+                #fsub a1, t6, t3
+                #vpsh t0..t7
+                #cal normal_vector
+                #vpop t0..t7
 
-            # if at least one body is not solid, merge the two bodies
-            cea system_bodies, s0, BODY.SIZE
-            lde u8t, t10, BODY.IS_SOLID
-            cea system_bodies, s1, BODY.SIZE
-            lde u8t, t11, BODY.IS_SOLID
+                #fadd t8, t4, t7
+                #ffma t5, a0, t8, t2
+                #ffma t6, a1, t8, t3
 
-            and cr, t10, t11
-            jtr @skip2+
-            vpsh s2..s19
-            cea system_bodies, s0, BODY.SIZE
-            lde f32t, s2, BODY.X
-            lde f32t, s3, BODY.Y
-            lde f32t, s4, BODY.VX
-            lde f32t, s5, BODY.VX
-            lde f32t, s6, BODY.R
-            lde f32t, s7, BODY.ROT_AV
-            lde f32t, s8, BODY.M
-            lde u16t, s9, BODY.LUM
-            cea system_bodies, s1, BODY.SIZE
-            lde f32t, s12, BODY.X
-            lde f32t, s13, BODY.Y
-            lde f32t, s14, BODY.VX
-            lde f32t, s15, BODY.VX
-            lde f32t, s16, BODY.R
-            lde f32t, s17, BODY.ROT_AV
-            lde f32t, s18, BODY.M
-            lde u16t, s19, BODY.LUM
+                #cea system_bodies, t1, BODY.SIZE
+                #ste f32t, BODY.X, t5
+                #ste f32t, BODY.Y, t6
+                jmp @endif+
+            @else: # if at least one body is not solid, merge the two bodies
+                vpsh s2..s19
+                cea system_bodies, s0, BODY.SIZE
+                lde f32t, s2, BODY.X
+                lde f32t, s3, BODY.Y
+                lde f32t, s4, BODY.VX
+                lde f32t, s5, BODY.VX
+                lde f32t, s6, BODY.R
+                lde f32t, s7, BODY.ROT_AV
+                lde f32t, s8, BODY.M
+                lde u16t, s9, BODY.LUM
+                cea system_bodies, s1, BODY.SIZE
+                lde f32t, s12, BODY.X
+                lde f32t, s13, BODY.Y
+                lde f32t, s14, BODY.VX
+                lde f32t, s15, BODY.VX
+                lde f32t, s16, BODY.R
+                lde f32t, s17, BODY.ROT_AV
+                lde f32t, s18, BODY.M
+                lde u16t, s19, BODY.LUM
 
-            # Select the more massive body as the base
-            cmp fgt, s18, s8
-            sel t0, s1, s0
-            sel t1, s0, s1
+                # Select the more massive body as the base
+                cmp fgt, s18, s8
+                sel t0, s1, s0
+                sel t1, s0, s1
 
-            # Compute new radius
-            fpow s6, 2.0
-            fpow s16, 2.0
-            fadd s6, s16
-            fsqrt s6 # New radius
+                # Compute new radius
+                fpow s6, 2.0
+                fpow s16, 2.0
+                fadd s6, s16
+                fsqrt s6 # New radius
 
-            # Add masses
-            fadd t8, s8, s18
+                # Add masses
+                fadd t8, s8, s18
 
-            # Average the rest of the values
-            fadd s2, s12
-            fdiv s2, 2.0
-            fadd s3, s13
-            fdiv s3, 2.0
-            fadd s4, s14
-            fdiv s4, 2.0
-            fadd s7, s17
-            fdiv s7, 2.0
-            add s9, s19
-            div s9, 2
+                # Average the rest of the values
+                fadd s2, s12
+                fdiv s2, 2.0
+                fadd s3, s13
+                fdiv s3, 2.0
+                fadd s4, s14
+                fdiv s4, 2.0
+                fadd s7, s17
+                fdiv s7, 2.0
+                add s9, s19
+                div s9, 2
 
-            cea system_bodies, t0, BODY.SIZE
-            ste f32t, BODY.X, s2
-            ste f32t, BODY.Y, s3
-            ste f32t, BODY.VX, s4
-            ste f32t, BODY.VY, s5
-            ste f32t, BODY.R, s6
-            ste f32t, BODY.ROT_AV, s7
-            ste f32t, BODY.M, t8
-            ste u16t, BODY.LUM, s9
+                cea system_bodies, t0, BODY.SIZE
+                ste f32t, BODY.X, s2
+                ste f32t, BODY.Y, s3
+                ste f32t, BODY.VX, s4
+                ste f32t, BODY.VY, s5
+                ste f32t, BODY.R, s6
+                ste f32t, BODY.ROT_AV, s7
+                ste f32t, BODY.M, t8
+                ste u16t, BODY.LUM, s9
 
-            lde u8t, t2, BODY.IS_SOLID
-            cmp eq, s8, s18
-            sel t2, false, t2
-            ste u8t, BODY.IS_SOLID, t2
+                lde u8t, t2, BODY.IS_SOLID
+                cmp eq, s8, s18
+                sel t2, false, t2
+                ste u8t, BODY.IS_SOLID, t2
 
-            mov a0, t1
-            cal remove_body
+                mov a0, t1
+                cal remove_body
 
-            vpop s2..s19
+                vpop s2..s19
+            @endif:
             @skip2:
             inc s1
             jmp @loop2-
@@ -2065,8 +2088,10 @@ update_collisions:
     @endloop_bodies:
 
     # Player collisions
-    mov s0, zr
-    mov s1, zr
+    mov s0, 0
+    mov s1, 0
+    mov s2, 0.0
+    mov s3, -1
     @loop:
         cmp lt, s0, MAX_BODIES
         jfs @endloop+
@@ -2082,97 +2107,112 @@ update_collisions:
             mov a0, s0
             cal check_player_collision
             jfs @endif+
-            lod f32t, t0, PLAYER.x
-            lod f32t, t1, PLAYER.y
+
             cea system_bodies, s0, BODY.SIZE
-            lde f32t, t2, BODY.X
-            lde f32t, t3, BODY.Y
-            lde f32t, t4, BODY.R
-            lde f32t, t5, BODY.VX
-            lde f32t, t6, BODY.VY
+            lde f32t, t7, BODY.M
 
             @if_solid:
                 lde u8t, cr, BODY.IS_SOLID
                 jtr @endif2+
                 cal kill_player
+                mov s3, -1
                 jmp @endloop+
             @endif2:
 
-            # Get normal vector
-            fsub a0, t0, t2 # dx
-            fsub a1, t1, t3 # dy
-            fadd t8, a0, a1
-            cmp eq, t8, 0.0
-            fsub t8, a1, 1.0
-            mvc a1, t8
-            cal normal_vector
-            vmov t13..t15, a0..
-
-            lod f32t, t11, PLAYER.collision_radius
-            fadd t10, t4, t11
-
-            ffma t11, a0, t10, t2 # Move player to radius
-            ffma t12, a1, t10, t3
-            str f32t, PLAYER.x, t11
-            str f32t, PLAYER.y, t12
-
-            str i8t, PLAYER.parent_body_index, s0
-
-            vpsh t0..t15
-
-            @if_just_collided:
-                lod u8t, cr, PLAYER.is_grounded # Only apply collision impulse on impact
-                jtr @end+
-                lod f32t, a0, PLAYER.x
-                lod f32t, a1, PLAYER.y
-                lod f32t, a2, PLAYER.velx
-                lod f32t, a3, PLAYER.vely
-                lod f32t, a4, PLAYER.mass
-                lde f32t, a5, BODY.X
-                lde f32t, a6, BODY.Y
-                lde f32t, a7, BODY.VX
-                lde f32t, a8, BODY.VY
-                lde f32t, a9, BODY.M
-                cal get_collision_vector
-                mov a2, s0
-                cal apply_impulse
-            @end:
-
-            vpop t0..t15
-            cea system_bodies, s0, BODY.SIZE
-            lde f32t, t5, BODY.VX
-            lde f32t, t6, BODY.VY
-            lde f32t, t7, BODY.ROT_AV
-
-            # Angular velocity from planets rotation
-
-            # Get tangent vector
-            fneg t8, t14
-            mov t9, t13
-
-            # Calculate velocity vector
-            fmul t15, t10, t7
-            fmul t2, t8, t15
-            fmul t3, t9, t15
-
-            # Apply rotational angular velocity
-            fadd t5, t2
-            fadd t6, t3
-
-            str f32t, PLAYER.velx, t5
-            str f32t, PLAYER.vely, t6
-
-            str u8t, PLAYER.is_grounded, true
-            jmp @end_collision+
+            cmp fgt, t7, s2 # Only change grounded body if it's more massive
+            mvc s2, t7
+            mvc s3, s0 # Store grounded body index
         @endif:
         @skip:
         inc s0
         jmp @loop-
     @endloop:
+    @if_collided:
+        cmp gt, s3, -1
+        jfs @endif+
+
+        lod f32t, t0, PLAYER.x
+        lod f32t, t1, PLAYER.y
+        cea system_bodies, s3, BODY.SIZE
+        lde f32t, t2, BODY.X
+        lde f32t, t3, BODY.Y
+        lde f32t, t4, BODY.R
+        lde f32t, t5, BODY.VX
+        lde f32t, t6, BODY.VY
+
+        # Get normal vector
+        fsub a0, t0, t2 # dx
+        fsub a1, t1, t3 # dy
+        fadd t8, a0, a1
+        cmp eq, t8, 0.0
+        fsub t8, a1, 1.0
+        mvc a1, t8
+        cal normal_vector
+        vmov t13..t15, a0..
+
+        lod f32t, t11, PLAYER.collision_radius
+        fadd t10, t4, t11
+
+        ffma t11, a0, t10, t2 # Move player to radius
+        ffma t12, a1, t10, t3
+        str f32t, PLAYER.x, t11
+        str f32t, PLAYER.y, t12
+
+        str i8t, PLAYER.parent_body_index, s3
+
+        vpsh t0..t15
+
+        @if_just_collided:
+            lod u8t, cr, PLAYER.is_grounded # Only apply collision impulse on impact
+            jtr @end+
+            lod f32t, a0, PLAYER.x
+            lod f32t, a1, PLAYER.y
+            lod f32t, a2, PLAYER.velx
+            lod f32t, a3, PLAYER.vely
+            lod f32t, a4, PLAYER.mass
+            lde f32t, a5, BODY.X
+            lde f32t, a6, BODY.Y
+            lde f32t, a7, BODY.VX
+            lde f32t, a8, BODY.VY
+            lde f32t, a9, BODY.M
+            cal get_collision_vector
+            mov a2, s0
+            cal apply_impulse
+        @end:
+
+        vpop t0..t15
+        cea system_bodies, s3, BODY.SIZE
+        lde f32t, t5, BODY.VX
+        lde f32t, t6, BODY.VY
+        lde f32t, t7, BODY.ROT_AV
+
+        # Angular velocity from planets rotation
+
+        # Get tangent vector
+        fneg t8, t14
+        mov t9, t13
+
+        # Calculate velocity vector
+        fmul t15, t10, t7
+        fmul t2, t8, t15
+        fmul t3, t9, t15
+
+        # Apply rotational angular velocity
+        fadd t5, t2
+        fadd t6, t3
+
+        str f32t, PLAYER.velx, t5
+        str f32t, PLAYER.vely, t6
+
+        str u8t, PLAYER.is_grounded, true
+
+        jmp @endif+
+    @else:
         str u8t, PLAYER.is_grounded, false
+    @endif:
     @end_collision:
 
-    vpop s0..s1
+    vpop s0..s3
     ret
 
 #-------------------------------------------------------------------------------
@@ -2286,9 +2326,10 @@ update_smoke:
     lod f32t, s2, PLAYER.smoke_cooldown_timer
     lod f32t, t0, dt
     @if_timescale_lt_1:
-        cmp flt, TIME_SCALE, 1.0
+        lod f32t, t10, time_scale
+        cmp flt, t10, 1.0
         jfs @endif2+
-        fmul t0, TIME_SCALE
+        fmul t0, t10
     @endif2:
     fsub s2, t0 # Decrement cooldown timer
     str f32t, PLAYER.smoke_cooldown_timer, s2
@@ -2317,11 +2358,12 @@ update_smoke:
             fmul t3, t5
 
             @if_timescale_lt_1:
-                cmp flt, TIME_SCALE, 1.0
+                lod f32t, t10, time_scale
+                cmp flt, t10, 1.0
                 jfs @endif2+
-                fmul t2, TIME_SCALE
-                fmul t3, TIME_SCALE
-                fmul t5, TIME_SCALE
+                fmul t2, t10
+                fmul t3, t10
+                fmul t5, t10
             @endif2:
             fadd t0, t2
             fadd t1, t3
@@ -2798,28 +2840,28 @@ check_collision:
     cea system_bodies, a0, BODY.SIZE
     lde f32t, t0, BODY.X
     lde f32t, t1, BODY.Y
-    lde f32t, t2, BODY.VX
-    lde f32t, t3, BODY.VY
+    #lde f32t, t2, BODY.VX
+    #lde f32t, t3, BODY.VY
     lde f32t, t4, BODY.R
 
     cea system_bodies, a1, BODY.SIZE
     lde f32t, t5, BODY.X
     lde f32t, t6, BODY.Y
-    lde f32t, t7, BODY.VX
-    lde f32t, t8, BODY.VY
+    #lde f32t, t7, BODY.VX
+    #lde f32t, t8, BODY.VY
     lde f32t, t9, BODY.R
 
 
-    # Apply deltatime
-    lod f32t, t10, dt
-    vfmul t2..t3, t10
-    vfmul t7..t8, t10
+    ## Apply deltatime
+    #lod f32t, t10, dt
+    #vfmul t2..t3, t10
+    #vfmul t7..t8, t10
 
-    # Add velocities
-    fadd t0, t2
-    fadd t1, t3
-    fadd t5, t7
-    fadd t6, t8
+    ## Add velocities
+    #fadd t0, t2
+    #fadd t1, t3
+    #fadd t5, t7
+    #fadd t6, t8
 
     # Calculate Distance
     fsub t2, t5, t0 # dx
@@ -2846,27 +2888,27 @@ check_player_collision:
     cea system_bodies, a0, BODY.SIZE
     lde f32t, t0, BODY.X
     lde f32t, t1, BODY.Y
-    lde f32t, t2, BODY.VX
-    lde f32t, t3, BODY.VY
+    #lde f32t, t2, BODY.VX
+    #lde f32t, t3, BODY.VY
     lde f32t, t4, BODY.R
 
     lod f32t, t5, PLAYER.x
     lod f32t, t6, PLAYER.y
-    lod f32t, t7, PLAYER.velx
-    lod f32t, t8, PLAYER.vely
+    #lod f32t, t7, PLAYER.velx
+    #lod f32t, t8, PLAYER.vely
 
-    # Apply deltatime
-    lod f32t, t10, dt
-    fmul t2, t10
-    fmul t3, t10
-    fmul t7, t10
-    fmul t8, t10
+    ## Apply deltatime
+    #lod f32t, t10, dt
+    #fmul t2, t10
+    #fmul t3, t10
+    #fmul t7, t10
+    #fmul t8, t10
 
-    # Add velocities
-    fadd t0, t2
-    fadd t1, t3
-    fadd t5, t7
-    fadd t6, t8
+    ## Add velocities
+    #fadd t0, t2
+    #fadd t1, t3
+    #fadd t5, t7
+    #fadd t6, t8
 
     # Calculate Distance
     fsub t2, t0, t5 # dx
@@ -3200,7 +3242,7 @@ draw_bodies:
         vpop a0..a4
 
         @if_show_rotation: # Draw lines on system_bodies to visualize rotation
-            mov cr, DRAW_ROTATIONAL_VELOCITY
+            mov cr, SHOW_ROTATION
             jfs @endif+
             mov s1, a0
             mov s2, a1
@@ -3659,6 +3701,7 @@ draw_hud:
                 mov a1, t0
                 mov a2, 2
                 mov a0, buffer
+                mov a3, true
                 cal float_to_ascii
                 mov a0, buffer
                 jmp @endif2+
@@ -3710,6 +3753,7 @@ draw_hud:
             cmp gt, s5, 3
             sel a1, t2, t1
             mov a2, 2
+            mov a3, true
             cal float_to_ascii
 
             mov a0, buffer
@@ -4016,13 +4060,40 @@ draw_menu:
     @if_pause_menu:
         cmp eq, s0, MENUS.PAUSE_MENU
         jfs @endif+
+        mov a0, STRINGS.LARR
+        mov a1, SCREEN_WIDTH/2 + 64
+        mov a2, SCREEN_HEIGHT/2 - 16
+        cal draw_string
+
+        vpsh a0..a2
+        lod f32t, a1, time_scale
+        mov a0, buffer
+        mov a2, 1
+        mov a3, false
+        cal float_to_ascii
+        vpop a0..a2
+
+        mov a0, buffer
+        cal draw_string
+
+        mov a0, STRINGS.RARR
+        cal draw_string
+
+        mov a0, STRINGS.LARR
+        mov a1, SCREEN_WIDTH/2 + 80
+        mov a2, SCREEN_HEIGHT/2 + 16
+        cal draw_string
+
+        vpsh a0..a2
         lod u8t, a1, system_id
         mov a0, buffer
         cal int_to_ascii
+        vpop a0..a2
 
         mov a0, buffer
-        mov a1, SCREEN_WIDTH/2 + 96
-        mov a2, SCREEN_HEIGHT/2 + 16
+        cal draw_string
+
+        mov a0, STRINGS.RARR
         cal draw_string
     @endif:
 
@@ -4369,7 +4440,7 @@ check_editor_input:
         @edit_rotation:
             fctf t1, a1
             sub t2, s3, a2
-            mod t2, 9
+            clp t2, -2, 9
             fctf t3, t2
             fpow t3, 10.0, t3
             fmul t1, t3
@@ -4382,7 +4453,7 @@ check_editor_input:
         @edit_radius:
             fctf t1, a1
             sub t2, s3, a2
-            mod t2, 3
+            clp t2, -2, 3
             fctf t3, t2
             fpow t3, 10.0, t3
             fmul t1, t3
@@ -4396,7 +4467,7 @@ check_editor_input:
         @edit_mass:
             fctf t1, a1
             sub t2, s3, a2
-            mod t2, 9
+            clp t2, -2, 9
             fctf t3, t2
             fpow t3, 10.0, t3
             fmul t1, t3
@@ -4410,7 +4481,7 @@ check_editor_input:
         @edit_luminosity:
             mov t1, a1
             sub t2, s3, a2
-            mod t2, 9
+            min t2, 9
             pow t3, 10, t2
             mul t1, t3
             lde u16t, t3, BODY.LUM
@@ -4671,15 +4742,20 @@ float_to_ascii:
     # > a0*: Destination address
     # > a1: Number
     # > a2: Decimals - How many decimal places to display
+    # > a3: Show sign
 
     vpsh s0..s3
 
     vmov s0..s2, a0..
 
-    cmp flt, s1, 0.0
-    sel s3, 45, 43
-    str u8t, s0, s3
-    inc s0
+    @if_show_sign:
+        mov cr, a3
+        jfs @endif+
+        cmp flt, s1, 0.0
+        sel s3, 45, 43
+        str u8t, s0, s3
+        inc s0
+    @endif:
     fabs s1
 
     # Get order of magnitude
@@ -4696,49 +4772,31 @@ float_to_ascii:
         jmp @loop-
     @endloop:
 
+    pow t1, 10, s2
+    fctf t1
+    fmul s1, t1
+    fcti s1
+    add t0, s2
+    dec s2
     # Convert to ascii
     @loop:
         dec t0
         cmp lt, t0, 0
         jtr @endloop+
-
+        @is_decimal:
+            cmp eq, t0, s2
+            jfs @endif+
+            str u8t, s0, 46
+            inc s0
+        @endif:
         mov a0, s1
         mov a1, t0
-        cal get_digit_float
+        cal get_digit_int
         add a0, 48
         str u8t, s0, a0
         inc s0
         jmp @loop-
     @endloop:
-
-    str u8t, s0, 46
-    inc s0
-
-    frem s1, 1, s1
-
-    pow t1, 10, s2
-    fctf t1
-    fmul s1, t1
-    add t0, s2
-    dec s2
-
-    @loop:
-        dec t0
-        cmp lt, t0, -1
-        jtr @endloop+
-
-        mov a0, s1
-        mov a1, t0
-        cal get_digit_float
-        add a0, 48
-        str u8t, s0, a0
-        inc s0
-        jmp @loop-
-    @endloop:
-
-
-
-
     str u8t, s0, 0 # Add terminator
     vpop s0..s3
     ret
