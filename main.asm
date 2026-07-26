@@ -152,9 +152,12 @@ STRINGS:
     .R: emb string "RADIUS(KM):"
     .M: emb string "MASS(KG):"
     .LUM: emb string "LUMINOSITY:"
-    .PLASMA: emb string "IS PLASMA:"
+    .SOLID: emb string "IS SOLID:"
     .BODY_ID: emb string "ID:"
     .FINISH: emb string ":FINISH"
+    .S_TRUE: emb string "TRUE"
+    .S_FALSE: emb string "FALSE"
+
 
 
     # Errors
@@ -206,7 +209,7 @@ PLAYER:
     .is_charging: emb u8t false # Player is charging a jump
     .can_jump: emb u8t true
     .can_move: emb u8t true
-    .is_alive: emb u8t true # Unimplemented
+    .is_alive: emb u8t true
 
     .jump_charge: emb f32t PLAYER.MIN_JUMP_CHARGE
     .smoke_cooldown_timer: emb f32t 0.0
@@ -233,7 +236,7 @@ BODY:
     .luminosity: emb u16t 150   # Visual brightness. Although luma are constrained within 1-255,
                                 # objects are darker at higher distance scales, so a higher
                                 # luminosity will maintain brightness at greater distances
-    .is_plasma: emb u8t false # Whether the body is safe to walk on or will kill the player
+    .is_solid: emb u8t true # Whether the body is safe to walk on or will kill the player
 
     # Offsets
     def .ACTIVE ($ - .active)
@@ -246,7 +249,7 @@ BODY:
     def .R (.radius - BODY)
     def .M (.mass - BODY)
     def .LUM (.luminosity - BODY)
-    def .IS_PLASMA (.is_plasma - BODY)
+    def .IS_SOLID (.is_solid - BODY)
     def .SIZE ($ - BODY)
 
 #-------------------------------------------------------------------------------
@@ -369,49 +372,71 @@ _start: # Runs once when the VM starts.
     #-------------------------------------------------------------------------------
     # Feel free to set up planetary systems here, or in the in game editor
 
-    mov a0, -34000.0 # X
-    mov a1, 0.0 # Y
-    mov a2, 0.0 # VELOCITY X
-    mov a3, 0.0 # VELOCITY Y
-    mov a4, 0.000003 # ROTATIONAL ANGULAR VELOCITY
-    mov a5, 20000.0 # RADIUS
-    mov a6, 20000000000.0 # MASS
-    mov a7, 50000 # LUMINOSITY
-    mov a8, true # IS PLASMA
-    cal add_body
-
     mov a0, 0.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
-    mov a3, 766.96 # VELOCITY Y
-    mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
-    mov a5, 250.0 # RADIUS
-    mov a6, 8000000.0 # MASS
-    mov a7, 200 # LUMINOSITY
-    mov a8, false # IS PLASMA
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
+    mov a5, 20.0 # RADIUS
+    mov a6, 20000.0 # MASS
+    mov a7, 50000 # LUMINOSITY
+    mov a8, true # IS SOLID
     cal add_body
 
-    mov a0, -350.0 # X
+    mov a0, -80.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
-    mov a3, 766.96 - 151.19 # VELOCITY Y
-    mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
-    mov a5, 10.0 # RADIUS
-    mov a6, 50000.0 # MASS
-    mov a7, 150 # LUMINOSITY
-    mov a8, false # IS PLASMA
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
+    mov a5, 20.0 # RADIUS
+    mov a6, 200000.0 # MASS
+    mov a7, 50000 # LUMINOSITY
+    mov a8, true # IS SOLID
     cal add_body
 
-    mov a0, -5000.0 # X
-    mov a1, 0.0 # Y
-    mov a2, 0.0 # VELOCITY X
-    mov a3, 830.45 # VELOCITY Y
-    mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
-    mov a5, 100.0 # RADIUS
-    mov a6, 6500000.0 # MASS --- This one is tricky to take off from, but it's possible!
-    mov a7, 200 # LUMINOSITY
-    mov a8, false # IS PLASMA
-    cal add_body
+    #mov a0, -34000.0 # X
+    #mov a1, 0.0 # Y
+    #mov a2, 0.0 # VELOCITY X
+    #mov a3, 0.0 # VELOCITY Y
+    #mov a4, 0.000003 # ROTATIONAL ANGULAR VELOCITY
+    #mov a5, 20000.0 # RADIUS
+    #mov a6, 20000000000.0 # MASS
+    #mov a7, 50000 # LUMINOSITY
+    #mov a8, false # IS SOLID
+    #cal add_body
+
+    #mov a0, 0.0 # X
+    #mov a1, 0.0 # Y
+    #mov a2, 0.0 # VELOCITY X
+    #mov a3, 766.96 # VELOCITY Y
+    #mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
+    #mov a5, 250.0 # RADIUS
+    #mov a6, 8000000.0 # MASS
+    #mov a7, 200 # LUMINOSITY
+    #mov a8, true # IS SOLID
+    #cal add_body
+
+    #mov a0, -350.0 # X
+    #mov a1, 0.0 # Y
+    #mov a2, 0.0 # VELOCITY X
+    #mov a3, 766.96 - 151.19 # VELOCITY Y
+    #mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
+    #mov a5, 10.0 # RADIUS
+    #mov a6, 50000.0 # MASS
+    #mov a7, 150 # LUMINOSITY
+    #mov a8, true # IS SOLID
+    #cal add_body
+
+    #mov a0, -5000.0 # X
+    #mov a1, 0.0 # Y
+    #mov a2, 0.0 # VELOCITY X
+    #mov a3, 830.45 # VELOCITY Y
+    #mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
+    #mov a5, 100.0 # RADIUS
+    #mov a6, 6500000.0 # MASS --- This one is tricky to take off from, but it's possible!
+    #mov a7, 200 # LUMINOSITY
+    #mov a8, true # IS SOLID
+    #cal add_body
 
 
     # Don't forget to save your custom planetary setups to an id slot!
@@ -824,9 +849,9 @@ game_screen_update:
     @endif:
 
 
-    mov s0, zr
-    cal update_gravity
+    mov s0, 0
     cal check_player_input
+    cal update_gravity
     cal update_positions
     cal update_collisions
     cal update_velocities
@@ -1135,7 +1160,7 @@ bmk "FUNCTIONS"
 #-------------------------------------------------------------------------------
 bmk "Data Management"
 
-def SYSTEM_DATA_SIZE PLAYER.POSITION_DATA_SIZE + SYSTEM_SIZE + STRINGS.DATA_HEADER_SIZE + 2 # Additional bytes to hold the system id and body count
+def SYSTEM_DATA_SIZE PLAYER.POSITION_DATA_SIZE + SYSTEM_SIZE + STRINGS.DATA_HEADER_SIZE + 10 # Additional bytes to hold the system id, body count, and global velocities
 
 #-------------------------------------------------------------------------------
 sbmk "Initialize System"
@@ -1226,6 +1251,12 @@ save_system:
     syscall SYS_STORAGE_WRITE
     add a0, a2
 
+    # Save global velocities
+    mov a1, global_velx
+    mov a2, 8
+    syscall SYS_STORAGE_WRITE
+    add a0, a2
+
     # Save body data header
     mov a1, STRINGS.BODIES_DATA_HEADER
     mov a2, STRINGS.BODIES_DATA_HEADER_SIZE
@@ -1276,11 +1307,18 @@ load_system:
     #add a1, 1
 
     cal init_player
+    #cal init_system
 
     # Load Player data
     mov a0, PLAYER
     add a1, STRINGS.PLAYER_DATA_HEADER_SIZE
     mov a2, PLAYER.POSITION_DATA_SIZE
+    syscall SYS_STORAGE_READ
+    add a1, a2
+
+    # Load global velocities
+    mov a0, global_velx
+    mov a2, 8
     syscall SYS_STORAGE_READ
     add a1, a2
 
@@ -1296,9 +1334,9 @@ load_system:
     syscall SYS_STORAGE_READ
     add a1, a2
 
+    cal update_collisions
     mov a0, false
     cal center_camera
-    cal update_collisions
     @end:
     pop s0
     ret
@@ -1387,7 +1425,7 @@ add_body:
     # > (f32t) a5: radius
     # > (f32t) a6: mass
     # > (u8t)  a7: luma
-    # > (u8t)  a8: is_plasma
+    # > (u8t)  a8: is_solid
     # < a0: Body index
 
     # Step by step instructions to add a new planet or moon with a stable circular orbit:
@@ -1440,7 +1478,7 @@ add_body:
     ste f32t, BODY.R, a5 # Set body radius (km)
     ste f32t, BODY.M, a6 # Set mass (kg)
     ste u16t, BODY.LUM, a7 # Set luminosity
-    ste u8t, BODY.IS_PLASMA, a8 # Set state
+    ste u8t, BODY.IS_SOLID, a8 # Set state
 
     inc s0
     str u8t, system_bodies_count, s0
@@ -1552,6 +1590,7 @@ update_gravity:
             cmp eq, s1, s0
             jtr @skip2+
 
+
             cea system_bodies, s0, BODY.SIZE
             lde f32t, a0, BODY.X
             lde f32t, a1, BODY.Y
@@ -1656,8 +1695,8 @@ update_positions:
     lod f32t, s1, dt
     lod f32t, s2, distance_scale
 
-    mov s0, zr
-    mov s3, zr
+    mov s0, 0
+    mov s3, 0
     @loop_bodies:
         cmp lt, s0, MAX_BODIES
         jfs @endloop_bodies+
@@ -1814,8 +1853,8 @@ update_collisions:
 
     vpsh s0..s1
 
-    mov s0, zr
-    mov s4, zr
+    mov s0, 0
+    mov s4, 0
     @loop_bodies:
         cmp lt, s0, MAX_BODIES
         jfs @endloop_bodies+
@@ -1827,8 +1866,8 @@ update_collisions:
         jfs @skip+
         inc s4
 
-        mov s1, zr
-        mov s15, zr
+        mov s1, 0
+        mov s15, 0
         @loop2:
             cmp lt, s1, MAX_BODIES
             jfs @endloop2+
@@ -1876,7 +1915,7 @@ update_collisions:
             mov a2, s0
             cal apply_impulse
 
-            cmp gt, t9, t4
+            cmp fgt, t9, t4
             sel t0, s1, s0
             sel t1, s0, s1
 
@@ -1898,19 +1937,20 @@ update_collisions:
             ffma t5, a0, t8, t2
             ffma t6, a1, t8, t3
 
+
             cea system_bodies, t1, BODY.SIZE
             ste f32t, BODY.X, t5
             ste f32t, BODY.Y, t6
 
 
-            # if at least one body is plasma, merge the two bodies
+            # if at least one body is not solid, merge the two bodies
             cea system_bodies, s0, BODY.SIZE
-            lde u8t, t10, BODY.IS_PLASMA
+            lde u8t, t10, BODY.IS_SOLID
             cea system_bodies, s1, BODY.SIZE
-            lde u8t, t11, BODY.IS_PLASMA
+            lde u8t, t11, BODY.IS_SOLID
 
-            orr cr, t10, t11
-            jfs @skip2+
+            and cr, t10, t11
+            jtr @skip2+
             vpsh s2..s19
             cea system_bodies, s0, BODY.SIZE
             lde f32t, s2, BODY.X
@@ -1967,10 +2007,10 @@ update_collisions:
             ste f32t, BODY.M, t8
             ste u16t, BODY.LUM, s9
 
-            lde u8t, t2, BODY.IS_PLASMA
+            lde u8t, t2, BODY.IS_SOLID
             cmp eq, s8, s18
-            sel t2, true, t2
-            ste u8t, BODY.IS_PLASMA, t2
+            sel t2, false, t2
+            ste u8t, BODY.IS_SOLID, t2
 
             mov a0, t1
             cal remove_body
@@ -2012,13 +2052,12 @@ update_collisions:
             lde f32t, t5, BODY.VX
             lde f32t, t6, BODY.VY
 
-            @if_plasma:
-                lde u8t, cr, BODY.IS_PLASMA
-                jfs @endif2+
+            @if_solid:
+                lde u8t, cr, BODY.IS_SOLID
+                jtr @endif2+
                 cal kill_player
                 jmp @endloop+
             @endif2:
-
 
             # Get normal vector
             fsub a0, t0, t2 # dx
@@ -2276,26 +2315,28 @@ update_smoke:
 #-------------------------------------------------------------------------------
 sbmk "Kill Player"
 kill_player:
-    psh s0
+    vpsh s0..s1
+
+    def .SMOKE_ANGLE_OFFSET PI/16
+
     str f32t, PLAYER.velx, 0.0
     str f32t, PLAYER.vely, 0.0
     #cal init_player
     str u8t, PLAYER.is_alive, false
 
-    mov s0, 0
+    mov s0, 0 # smoke id
+    mov s1, 0.0 # angle
     @loop:
         mov a0, s0
-        mov a1, -2*PI
-        mov a2, 2*PI
-        mov a3, 1.0
-        mov a4, 1.0
-        mov a5, 0.5
-        mov a6, 0.5
+        vmov a1..a2, s1
+        vmov a3..a4, 1.0
+        vmov a5..a6, 0.5
         cal spawn_smoke
         inc s0
-        cmp lt, s0, SMOKE.MAX_SMOKE_COUNT
+        fadd s1, .SMOKE_ANGLE_OFFSET
+        cmp flt, s1, 2*PI
         jtr @loop-
-    pop s0
+    vpop s0..s1
     ret
 
 #-------------------------------------------------------------------------------
@@ -2480,14 +2521,14 @@ player_move:
         fmul t0, t8
         fmul t1, t8
 
-        # Player is moved towards the planet as well to help avoid flinging yourself off
-        fabs t8
-        lde f32t, t8, BODY.R
-        fdiv t8, 2.0
-        fmul t6, t8
-        fmul t7, t8
-        fadd t0, t6
-        fadd t1, t7
+        ## Player is moved towards the planet as well to help avoid flinging yourself off
+        #fabs t8
+        #lde f32t, t8, BODY.R
+        #fdiv t8, 2.0
+        #fmul t6, t8
+        #fmul t7, t8
+        #fadd t0, t6
+        #fadd t1, t7
 
         str f32t, PLAYER.movex, t0
         str f32t, PLAYER.movey, t1
@@ -2873,10 +2914,13 @@ get_collision_vector:
     vmov t0..t1, a0..
     vpop a0..a2
 
-
     # Get relative velocity vector
     fsub t2, a7, a2 # relvx
     fsub t3, a8, a3 # relvy
+    #fpow t4, t2, 2.0
+    #fpow t5, t3, 2.0
+    #fadd t4, t5
+    #fsqrt t4
 
     # Calculate vn dot product
     fmul t2, t0
@@ -2893,6 +2937,9 @@ get_collision_vector:
     # Calculate impulse vector
     fmul a0, t0, t3
     fmul a1, t1, t3
+
+    @skip:
+
     ret
 
 #-------------------------------------------------------------------------------
@@ -3100,13 +3147,14 @@ draw_bodies:
             sbpx t0, t1, 255
             jmp @skipdraw+
         @endif:
-
+        lod u8t, t1, editor_enabled
         lod i8t, t0, selected_body_index
         cmp eq, s0, t0
         mov t2, cr
         lod u8t, cr, current_menu_selection
         cmp neq, cr, 6
         and cr, t2
+        and cr, t1
         mvc a3, 255 # Selected body has full luma
         vpsh a0..a4
         mov a4, 2
@@ -3541,7 +3589,7 @@ draw_hud:
             cmp eq, s5, 7
             mvc a0, STRINGS.LUM
             cmp eq, s5, 8
-            mvc a0, STRINGS.PLASMA
+            mvc a0, STRINGS.SOLID
 
             mov a1, LEFT_EDGE
             mov a2, TOP_EDGE + 56
@@ -3567,20 +3615,29 @@ draw_hud:
             lod u16t, t3, visible_editor_value_x
             lod u8t, t4, visible_editor_value_bool
 
-            mov a0, buffer
             @if_float:
                 cmp gte, s5, 7
                 jtr @else2+
                 mov a1, t0
                 mov a2, 2
+                mov a0, buffer
                 cal float_to_ascii
+                mov a0, buffer
                 jmp @endif2+
             @else2:
-                cmp eq, s5, 7
-                sel a1, t3, t4
-                cal int_to_ascii
+                @if_bool:
+                    cmp eq, s5, 8
+                    jfs @else3+
+                    mov cr, t4
+                    sel a0, STRINGS.S_TRUE, STRINGS.S_FALSE
+                    jmp @endif3+
+                @else3:
+                    mov a0, buffer
+                    mov a1, t3
+                    cal int_to_ascii
+                    mov a0, buffer
+                @endif3:
             @endif2:
-            mov a0, buffer
             mov a1, LEFT_EDGE + 8*2 + 10
             mov a2, TOP_EDGE + 72
             cmp gt, s5, 3
@@ -4068,8 +4125,8 @@ center_camera:
 
 
     @should_offset_camera:
-        lde u8t, cr, BODY.IS_PLASMA
-        jtr @endif+
+        lde u8t, cr, BODY.IS_SOLID
+        jfs @endif+
         fsqrt t6, t5
         ffma t5, t6, GROUNDED_DISTANCE, t5
         lod f32t, t6, PLAYER.collision_radius
@@ -4328,10 +4385,10 @@ check_editor_input:
             str i8t, visible_editor_value_scale, t2
             jmp @end+
         @edit_state:
-            lde u8t, t1, BODY.IS_PLASMA
+            lde u8t, t1, BODY.IS_SOLID
             add t1, a1
             mod t1, 2
-            ste u8t, BODY.IS_PLASMA, t1
+            ste u8t, BODY.IS_SOLID, t1
             str u8t, visible_editor_value_bool, t1
         @end:
         jmp @end_input+
@@ -4373,6 +4430,7 @@ check_editor_input:
             fmul a5, t0
             mov a6, 1.0
             mov a7, 255/2
+            mov a8, true
             cal add_body
             str i8t, selected_body_index, a0
             mov s0, a0
