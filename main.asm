@@ -372,71 +372,71 @@ _start: # Runs once when the VM starts.
     #-------------------------------------------------------------------------------
     # Feel free to set up planetary systems here, or in the in game editor
 
-    mov a0, 0.0 # X
-    mov a1, 0.0 # Y
-    mov a2, 0.0 # VELOCITY X
-    mov a3, 0.0 # VELOCITY Y
-    mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
-    mov a5, 20.0 # RADIUS
-    mov a6, 20000.0 # MASS
-    mov a7, 50000 # LUMINOSITY
-    mov a8, true # IS SOLID
-    cal add_body
-
-    mov a0, -80.0 # X
-    mov a1, 0.0 # Y
-    mov a2, 0.0 # VELOCITY X
-    mov a3, 0.0 # VELOCITY Y
-    mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
-    mov a5, 20.0 # RADIUS
-    mov a6, 200000.0 # MASS
-    mov a7, 50000 # LUMINOSITY
-    mov a8, true # IS SOLID
-    cal add_body
-
-    #mov a0, -34000.0 # X
-    #mov a1, 0.0 # Y
-    #mov a2, 0.0 # VELOCITY X
-    #mov a3, 0.0 # VELOCITY Y
-    #mov a4, 0.000003 # ROTATIONAL ANGULAR VELOCITY
-    #mov a5, 20000.0 # RADIUS
-    #mov a6, 20000000000.0 # MASS
-    #mov a7, 50000 # LUMINOSITY
-    #mov a8, false # IS SOLID
-    #cal add_body
-
     #mov a0, 0.0 # X
     #mov a1, 0.0 # Y
     #mov a2, 0.0 # VELOCITY X
-    #mov a3, 766.96 # VELOCITY Y
-    #mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
-    #mov a5, 250.0 # RADIUS
-    #mov a6, 8000000.0 # MASS
-    #mov a7, 200 # LUMINOSITY
+    #mov a3, 0.0 # VELOCITY Y
+    #mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
+    #mov a5, 20.0 # RADIUS
+    #mov a6, 20000.0 # MASS
+    #mov a7, 50000 # LUMINOSITY
     #mov a8, true # IS SOLID
     #cal add_body
 
-    #mov a0, -350.0 # X
+    #mov a0, -80.0 # X
     #mov a1, 0.0 # Y
     #mov a2, 0.0 # VELOCITY X
-    #mov a3, 766.96 - 151.19 # VELOCITY Y
-    #mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
-    #mov a5, 10.0 # RADIUS
-    #mov a6, 50000.0 # MASS
-    #mov a7, 150 # LUMINOSITY
+    #mov a3, 0.0 # VELOCITY Y
+    #mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
+    #mov a5, 20.0 # RADIUS
+    #mov a6, 200000.0 # MASS
+    #mov a7, 50000 # LUMINOSITY
     #mov a8, true # IS SOLID
     #cal add_body
 
-    #mov a0, -5000.0 # X
-    #mov a1, 0.0 # Y
-    #mov a2, 0.0 # VELOCITY X
-    #mov a3, 830.45 # VELOCITY Y
-    #mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
-    #mov a5, 100.0 # RADIUS
-    #mov a6, 6500000.0 # MASS --- This one is tricky to take off from, but it's possible!
-    #mov a7, 200 # LUMINOSITY
-    #mov a8, true # IS SOLID
-    #cal add_body
+    mov a0, -34000.0 # X
+    mov a1, 0.0 # Y
+    mov a2, 0.0 # VELOCITY X
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 0.000003 # ROTATIONAL ANGULAR VELOCITY
+    mov a5, 20000.0 # RADIUS
+    mov a6, 20000000000.0 # MASS
+    mov a7, 50000 # LUMINOSITY
+    mov a8, false # IS SOLID
+    cal add_body
+
+    mov a0, 0.0 # X
+    mov a1, 0.0 # Y
+    mov a2, 0.0 # VELOCITY X
+    mov a3, 766.96 # VELOCITY Y
+    mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
+    mov a5, 250.0 # RADIUS
+    mov a6, 8000000.0 # MASS
+    mov a7, 200 # LUMINOSITY
+    mov a8, true # IS SOLID
+    cal add_body
+
+    mov a0, -350.0 # X
+    mov a1, 0.0 # Y
+    mov a2, 0.0 # VELOCITY X
+    mov a3, 766.96 - 151.19 # VELOCITY Y
+    mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
+    mov a5, 10.0 # RADIUS
+    mov a6, 50000.0 # MASS
+    mov a7, 150 # LUMINOSITY
+    mov a8, true # IS SOLID
+    cal add_body
+
+    mov a0, -5000.0 # X
+    mov a1, 0.0 # Y
+    mov a2, 0.0 # VELOCITY X
+    mov a3, 830.45 # VELOCITY Y
+    mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
+    mov a5, 100.0 # RADIUS
+    mov a6, 6500000.0 # MASS --- This one is tricky to take off from, but it's possible!
+    mov a7, 200 # LUMINOSITY
+    mov a8, true # IS SOLID
+    cal add_body
 
 
     # Don't forget to save your custom planetary setups to an id slot!
@@ -852,8 +852,8 @@ game_screen_update:
     mov s0, 0
     cal check_player_input
     cal update_gravity
-    cal update_positions
     cal update_collisions
+    cal update_positions
     cal update_velocities
     cal update_smoke
     @iterate_update: # Iterate for larger timescales
@@ -861,8 +861,8 @@ game_screen_update:
         cmp flt, s0, TIME_SCALE
         jfs @end+
         cal update_gravity
-        cal update_positions
         cal update_collisions
+        cal update_positions
         cal update_velocities
         cal update_smoke
         jmp @iterate_update-
@@ -1899,6 +1899,37 @@ update_collisions:
             lde f32t, t9, BODY.M
 
             vpsh t0..t9
+            vmov a0..a1, t0..
+            vmov a2..a3, t5..
+            mov a4, t9
+            cal get_gravity_vector
+            vpop t0..t9
+            lod u8t, t10, dt
+            vfmul a0..a1, dt
+            @if_timescale_lt_1:
+                cmp flt, TIME_SCALE, 1.0
+                jfs @endif+
+                vfmul a0..a1, TIME_SCALE
+            @endif:
+            vfsub t2..t3, a0..
+
+            vpsh t0..t9
+            vmov a0..a1, t5..
+            vmov a2..a3, t0..
+            mov a4, t4
+            cal get_gravity_vector
+            vpop t0..t9
+            lod u8t, t10, dt
+            vfmul a0..a1, dt
+            @if_timescale_lt_1:
+                cmp flt, TIME_SCALE, 1.0
+                jfs @endif+
+                vfmul a0..a1, TIME_SCALE
+            @endif:
+            vfsub t7..t8, a0..
+
+
+            vpsh t0..t9
             vmov a0..a9, t0..
             cal get_collision_vector
             vpop t0..t9
@@ -1923,10 +1954,18 @@ update_collisions:
             lde f32t, t2, BODY.X
             lde f32t, t3, BODY.Y
             lde f32t, t4, BODY.R
+            lde f32t, t8, BODY.VX
+            lde f32t, t9, BODY.VY
             cea system_bodies, t1, BODY.SIZE
             lde f32t, t5, BODY.X
             lde f32t, t6, BODY.Y
             lde f32t, t7, BODY.R
+            lde f32t, t10, BODY.VX
+            lde f32t, t11, BODY.VY
+            #lod f32t, t12, dt
+            #vfmul t8..t11, t12
+            #vfadd t2..t3, t8..
+            #vfadd t5..t6, t10..
             fsub a0, t5, t2
             fsub a1, t6, t3
             vpsh t0..t7
@@ -2770,12 +2809,11 @@ check_collision:
     lde f32t, t8, BODY.VY
     lde f32t, t9, BODY.R
 
+
     # Apply deltatime
     lod f32t, t10, dt
-    fmul t2, t10
-    fmul t3, t10
-    fmul t7, t10
-    fmul t8, t10
+    vfmul t2..t3, t10
+    vfmul t7..t8, t10
 
     # Add velocities
     fadd t0, t2
@@ -4686,7 +4724,7 @@ float_to_ascii:
 
     @loop:
         dec t0
-        cmp lt, t0, 0
+        cmp lt, t0, -1
         jtr @endloop+
 
         mov a0, s1
