@@ -41,7 +41,7 @@ bmk "CONSTANTS"
 # Simulation
 def G 1.0 # This makes gravity a lot stronger but more fun :)
 #def G 6.6743*(10**-11)
-def MAX_BODIES 20
+def MAX_BODIES 64
 def BODY_ELASTICITY 0.8
 
 def SCREEN_WIDTH_F fcast SCREEN_WIDTH
@@ -64,7 +64,6 @@ def BG_TEX_HEIGHT_F 240.0
 def GROUNDED_PLAYER_COLLISION_MARGIN 1.0
         # How far a grounded player must be before no longer being considered grounded
 def EDITOR_VALUE_INPUT_TIMER 0.25
-
 
 #-------------------------------------------------------------------------------
 sbmk "Simulation Settings"
@@ -375,6 +374,7 @@ _start: # Runs once when the VM starts.
     #-------------------------------------------------------------------------------
     # Feel free to set up planetary systems here, or in the in game editor
 
+    # This is the systems Star. The density is very low to keep distances relatively small.
     mov a0, -34000.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
@@ -386,6 +386,7 @@ _start: # Runs once when the VM starts.
     mov a8, false # IS SOLID
     cal add_body
 
+    # The starting Planet A for the player. Easy to take off from.
     mov a0, 0.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
@@ -397,6 +398,7 @@ _start: # Runs once when the VM starts.
     mov a8, true # IS SOLID
     cal add_body
 
+    # Planet A's moon. Small and spins quickly.
     mov a0, -350.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
@@ -408,17 +410,19 @@ _start: # Runs once when the VM starts.
     mov a8, true # IS SOLID
     cal add_body
 
+    # A dense, tidally locked Planet B close to the sun. Hot!
     mov a0, -5000.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
     mov a3, 830.45 # VELOCITY Y
-    mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
+    mov a4, 0.0286 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 100.0 # RADIUS
     mov a6, 65.0*10**5 # MASS --- This one is tricky to take off from, but it's possible!
     mov a7, 200 # LUMINOSITY
     mov a8, true # IS SOLID
     cal add_body
 
+    # Planet C, a large gas giant in a distant orbit. Don't fall in!
     mov a0, -34000.0 # X
     mov a1, -84000.0 # Y
     mov a2, 487.95 # VELOCITY X
@@ -430,6 +434,7 @@ _start: # Runs once when the VM starts.
     mov a8, false # IS SOLID
     cal add_body
 
+    # Planet C's larger, darker moon. Perhaps it hosts alien life?
     mov a0, -34000.0 # X
     mov a1, -(84000.0 + 1000.0 + 2000.0) # Y
     mov a2, 487.95 + 244.95 # VELOCITY X
@@ -441,13 +446,14 @@ _start: # Runs once when the VM starts.
     mov a8, true # IS SOLID
     cal add_body
 
+    # Planet C's smaller, brighter moon. Has a nice spin.
     mov a0, -34000.0 # X
     mov a1, -(84000.0 - 1000.0 - 1000.0) # Y
     mov a2, 487.95 - 300.0 # VELOCITY X
     mov a3, 0.0 # VELOCITY Y
-    mov a4, 0.0 # ROTATIONAL ANGLUAR VELOCITY
+    mov a4, PI/12 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 40.0 # RADIUS
-    mov a6, 10000.0 # MASS
+    mov a6, 50000.0 # MASS
     mov a7, 300 # LUMINOSITY
     mov a8, true # IS SOLID
     cal add_body
@@ -460,7 +466,6 @@ _start: # Runs once when the VM starts.
     str u8t, system_id, 0
 
     #-------------------------------------------------------------------------------
-
 
     lod u8t, t0, _current_screen
 
@@ -1064,7 +1069,7 @@ bmk "MENUS"
 
 sbmk "Main Menu"
 MAIN_MENU:
-    def .POS_X SCREEN_WIDTH/2 - 112
+    def .POS_X SCREEN_WIDTH/2 - 128
     def .POS_Y SCREEN_HEIGHT/2
     .MENU_NAME: emb string ""
     def .OPTIONS_COUNT 3
@@ -1079,7 +1084,7 @@ MAIN_MENU:
         ret
 
     .new_system:
-        mov cr, a3
+        orr cr, a3, a7
         jfs @end+
         cal init_system
         cal game_screen_start
@@ -1089,7 +1094,7 @@ MAIN_MENU:
         ret
 
     .load_system:
-        mov cr, a3
+        orr cr, a3, a7
         jfs @end+
         lod u8t, a0, system_id
         cal load_system
@@ -2023,6 +2028,7 @@ update_collisions:
                 cea system_bodies, t1, BODY.SIZE
                 ste f32t, BODY.X, t5
                 ste f32t, BODY.Y, t6
+                jmp @endif+
             @else: # if at least one body is not solid, merge the two bodies
                 vpsh s2..s19
                 cea system_bodies, s0, BODY.SIZE
@@ -4105,13 +4111,20 @@ draw_menu:
     @if_main_menu:
         cmp eq, s0, MENUS.MAIN_MENU
         jfs @endif+
+
         lod u8t, a1, system_id
         mov a0, buffer
         cal int_to_ascii
 
-        mov a0, buffer
-        mov a1, SCREEN_WIDTH/2 + 96
+        mov a0, STRINGS.LARR
+        mov a1, SCREEN_WIDTH/2 + 80
         mov a2, SCREEN_HEIGHT/2 + 16
+        cal draw_string
+
+        mov a0, buffer
+        cal draw_string
+
+        mov a0, STRINGS.RARR
         cal draw_string
 
     @endif:
