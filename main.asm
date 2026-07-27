@@ -69,12 +69,12 @@ def EDITOR_VALUE_INPUT_TIMER 0.25
 #-------------------------------------------------------------------------------
 sbmk "Simulation Settings"
 
-#def TIME_SCALE 1.0 # How fast the simulation runs. Must be greater than 0 or things dont work
+def MAX_TIME_SCALE 10.0 # How fast the simulation can run.
 
 #-------------------------------------------------------------------------------
 sbmk "Visualization Settings"
 
-def MAX_ZOOM 8
+def MAX_ZOOM 10
 def MIN_ZOOM 0
 def CAMERA_SPEED 0.5
 def FREECAM_SPEED 100.0
@@ -375,35 +375,13 @@ _start: # Runs once when the VM starts.
     #-------------------------------------------------------------------------------
     # Feel free to set up planetary systems here, or in the in game editor
 
-    #mov a0, 0.0 # X
-    #mov a1, 0.0 # Y
-    #mov a2, 0.0 # VELOCITY X
-    #mov a3, 0.0 # VELOCITY Y
-    #mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
-    #mov a5, 20.0 # RADIUS
-    #mov a6, 20000.0 # MASS
-    #mov a7, 50000 # LUMINOSITY
-    #mov a8, true # IS SOLID
-    #cal add_body
-
-    #mov a0, -80.0 # X
-    #mov a1, 0.0 # Y
-    #mov a2, 0.0 # VELOCITY X
-    #mov a3, 0.0 # VELOCITY Y
-    #mov a4, 0.0 # ROTATIONAL ANGULAR VELOCITY
-    #mov a5, 20.0 # RADIUS
-    #mov a6, 200000.0 # MASS
-    #mov a7, 50000 # LUMINOSITY
-    #mov a8, true # IS SOLID
-    #cal add_body
-
     mov a0, -34000.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
     mov a3, 0.0 # VELOCITY Y
     mov a4, 0.000003 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 20000.0 # RADIUS
-    mov a6, 20000000000.0 # MASS
+    mov a6, 2.0*10**10 # MASS
     mov a7, 50000 # LUMINOSITY
     mov a8, false # IS SOLID
     cal add_body
@@ -414,7 +392,7 @@ _start: # Runs once when the VM starts.
     mov a3, 766.96 # VELOCITY Y
     mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 250.0 # RADIUS
-    mov a6, 8000000.0 # MASS
+    mov a6, 8.0*10**6 # MASS
     mov a7, 200 # LUMINOSITY
     mov a8, true # IS SOLID
     cal add_body
@@ -425,7 +403,7 @@ _start: # Runs once when the VM starts.
     mov a3, 766.96 - 151.19 # VELOCITY Y
     mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 10.0 # RADIUS
-    mov a6, 50000.0 # MASS
+    mov a6, 5.0*10**4 # MASS
     mov a7, 150 # LUMINOSITY
     mov a8, true # IS SOLID
     cal add_body
@@ -436,14 +414,47 @@ _start: # Runs once when the VM starts.
     mov a3, 830.45 # VELOCITY Y
     mov a4, PI/10 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 100.0 # RADIUS
-    mov a6, 6500000.0 # MASS --- This one is tricky to take off from, but it's possible!
+    mov a6, 65.0*10**5 # MASS --- This one is tricky to take off from, but it's possible!
     mov a7, 200 # LUMINOSITY
+    mov a8, true # IS SOLID
+    cal add_body
+
+    mov a0, -34000.0 # X
+    mov a1, -84000.0 # Y
+    mov a2, 487.95 # VELOCITY X
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
+    mov a5, 1000.0 # RADIUS
+    mov a6, 18.0*10**7 # MASS
+    mov a7, 600 # LUMINOSITY
+    mov a8, false # IS SOLID
+    cal add_body
+
+    mov a0, -34000.0 # X
+    mov a1, -(84000.0 + 1000.0 + 2000.0) # Y
+    mov a2, 487.95 + 244.95 # VELOCITY X
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 0.0 # ROTATIONAL ANGLUAR VELOCITY
+    mov a5, 300.0 # RADIUS
+    mov a6, 20000.0 # MASS
+    mov a7, 100 # LUMINOSITY
+    mov a8, true # IS SOLID
+    cal add_body
+
+    mov a0, -34000.0 # X
+    mov a1, -(84000.0 - 1000.0 - 1000.0) # Y
+    mov a2, 487.95 - 300.0 # VELOCITY X
+    mov a3, 0.0 # VELOCITY Y
+    mov a4, 0.0 # ROTATIONAL ANGLUAR VELOCITY
+    mov a5, 40.0 # RADIUS
+    mov a6, 10000.0 # MASS
+    mov a7, 300 # LUMINOSITY
     mov a8, true # IS SOLID
     cal add_body
 
 
     # Don't forget to save your custom planetary setups to an id slot!
-    mov a0, 255
+    mov a0, 0
     cal save_system
 
     str u8t, system_id, 0
@@ -1116,10 +1127,10 @@ PAUSE_MENU:
         lod f32t, t0, time_scale
         fctf t1, a1
         mov cr, a3
-        sel t2, 10.0, 0.1
+        sel t2, 1.0, 0.1
         fmul t1, t2
         fadd t0, t1
-        fmax t0, 0.1
+        fclp t0, 0.1, MAX_TIME_SCALE
         str f32t, time_scale, t0
         ret
 
@@ -1942,7 +1953,40 @@ update_collisions:
             cal apply_impulse
             vpop t0..t9
 
-            @if_solid: # Cancel out the gravity vector if both bodies are solid
+            # Cancel out the gravity vector to avoid infinite bouncing
+            vpsh t0..t9
+            vmov a0..a1, t0..
+            vmov a2..a3, t5..
+            mov a4, t9
+            cal get_gravity_vector
+            vpop t0..t9
+            lod u8t, t10, dt
+            vfmul a0..a1, t10
+            @if_timescale_lt_1:
+                lod f32t, t10, time_scale
+                cmp flt, t10, 1.0
+                jfs @endif+
+                vfmul a0..a1, t10
+            @endif:
+            vfsub t2..t3, a0..
+
+            vpsh t0..t9
+            vmov a0..a1, t5..
+            vmov a2..a3, t0..
+            mov a4, t4
+            cal get_gravity_vector
+            vpop t0..t9
+            lod u8t, t10, dt
+            vfmul a0..a1, t10
+            @if_timescale_lt_1:
+                lod f32t, t10, time_scale
+                cmp flt, t10, 1.0
+                jfs @endif+
+                vfmul a0..a1, t10
+            @endif:
+            vfsub t7..t8, a0..
+
+            @if_solid:
                 cea system_bodies, s0, BODY.SIZE
                 lde u8t, t10, BODY.IS_SOLID
                 cea system_bodies, s1, BODY.SIZE
@@ -1950,74 +1994,40 @@ update_collisions:
                 and cr, t10, t11
                 jfs @else+
 
-                vpsh t0..t9
-                vmov a0..a1, t0..
-                vmov a2..a3, t5..
-                mov a4, t9
-                cal get_gravity_vector
-                vpop t0..t9
-                lod u8t, t10, dt
-                vfmul a0..a1, t10
-                @if_timescale_lt_1:
-                    lod f32t, t10, time_scale
-                    cmp flt, t10, 1.0
-                    jfs @endif+
-                    vfmul a0..a1, t10
-                @endif:
-                vfsub t2..t3, a0..
+                # Set the lighter body to be mostly outside the heavier one
+                cmp fgt, t9, t4
+                sel t0, s1, s0
+                sel t1, s0, s1
 
-                vpsh t0..t9
-                vmov a0..a1, t5..
-                vmov a2..a3, t0..
-                mov a4, t4
-                cal get_gravity_vector
-                vpop t0..t9
-                lod u8t, t10, dt
-                vfmul a0..a1, t10
-                @if_timescale_lt_1:
-                    lod f32t, t10, time_scale
-                    cmp flt, t10, 1.0
-                    jfs @endif+
-                    vfmul a0..a1, t10
-                @endif:
-                vfsub t7..t8, a0..
+                cea system_bodies, t0, BODY.SIZE
+                lde f32t, t2, BODY.X
+                lde f32t, t3, BODY.Y
+                lde f32t, t4, BODY.R
+                cea system_bodies, t1, BODY.SIZE
+                lde f32t, t5, BODY.X
+                lde f32t, t6, BODY.Y
+                lde f32t, t7, BODY.R
 
-                # This causes weird acceleration so I'm not using this anymore
-                # Set the lighter body to be outside the heavier one
-                #cmp fgt, t9, t4
-                #sel t0, s1, s0
-                #sel t1, s0, s1
+                fsub a0, t5, t2
+                fsub a1, t6, t3
+                vpsh t0..t7
+                cal normal_vector
+                vpop t0..t7
 
-                #cea system_bodies, t0, BODY.SIZE
-                #lde f32t, t2, BODY.X
-                #lde f32t, t3, BODY.Y
-                #lde f32t, t4, BODY.R
-                #cea system_bodies, t1, BODY.SIZE
-                #lde f32t, t5, BODY.X
-                #lde f32t, t6, BODY.Y
-                #lde f32t, t7, BODY.R
+                fadd t8, t4, t7
+                fsub t8, 1.0 # To avoid weird acceleration (caused I think by some float imprecision), keep the bodies slightly touching
+                fmax t8, a2
+                ffma t5, a0, t8, t2
+                ffma t6, a1, t8, t3
 
-                #fsub a0, t5, t2
-                #fsub a1, t6, t3
-                #vpsh t0..t7
-                #cal normal_vector
-                #vpop t0..t7
-
-                #fadd t8, t4, t7
-                #ffma t5, a0, t8, t2
-                #ffma t6, a1, t8, t3
-
-                #cea system_bodies, t1, BODY.SIZE
-                #ste f32t, BODY.X, t5
-                #ste f32t, BODY.Y, t6
-                jmp @endif+
+                cea system_bodies, t1, BODY.SIZE
+                ste f32t, BODY.X, t5
+                ste f32t, BODY.Y, t6
             @else: # if at least one body is not solid, merge the two bodies
                 vpsh s2..s19
                 cea system_bodies, s0, BODY.SIZE
                 lde f32t, s2, BODY.X
                 lde f32t, s3, BODY.Y
-                lde f32t, s4, BODY.VX
-                lde f32t, s5, BODY.VX
                 lde f32t, s6, BODY.R
                 lde f32t, s7, BODY.ROT_AV
                 lde f32t, s8, BODY.M
@@ -2025,8 +2035,6 @@ update_collisions:
                 cea system_bodies, s1, BODY.SIZE
                 lde f32t, s12, BODY.X
                 lde f32t, s13, BODY.Y
-                lde f32t, s14, BODY.VX
-                lde f32t, s15, BODY.VX
                 lde f32t, s16, BODY.R
                 lde f32t, s17, BODY.ROT_AV
                 lde f32t, s18, BODY.M
@@ -2051,8 +2059,6 @@ update_collisions:
                 fdiv s2, 2.0
                 fadd s3, s13
                 fdiv s3, 2.0
-                fadd s4, s14
-                fdiv s4, 2.0
                 fadd s7, s17
                 fdiv s7, 2.0
                 add s9, s19
@@ -2061,8 +2067,6 @@ update_collisions:
                 cea system_bodies, t0, BODY.SIZE
                 ste f32t, BODY.X, s2
                 ste f32t, BODY.Y, s3
-                ste f32t, BODY.VX, s4
-                ste f32t, BODY.VY, s5
                 ste f32t, BODY.R, s6
                 ste f32t, BODY.ROT_AV, s7
                 ste f32t, BODY.M, t8
@@ -2129,7 +2133,7 @@ update_collisions:
     @endloop:
     @if_collided:
         cmp gt, s3, -1
-        jfs @endif+
+        jfs @else+
 
         lod f32t, t0, PLAYER.x
         lod f32t, t1, PLAYER.y
@@ -2165,6 +2169,7 @@ update_collisions:
         @if_just_collided:
             lod u8t, cr, PLAYER.is_grounded # Only apply collision impulse on impact
             jtr @end+
+            cea system_bodies, s3, BODY.SIZE
             lod f32t, a0, PLAYER.x
             lod f32t, a1, PLAYER.y
             lod f32t, a2, PLAYER.velx
@@ -2176,7 +2181,7 @@ update_collisions:
             lde f32t, a8, BODY.VY
             lde f32t, a9, BODY.M
             cal get_collision_vector
-            mov a2, s0
+            mov a2, s3
             cal apply_impulse
         @end:
 
