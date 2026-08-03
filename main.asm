@@ -3394,8 +3394,11 @@ draw_smoke:
                 cmp lt, t1, SCREEN_HEIGHT
                 jfs @endif2+
                 lod i8t, t3, zoom_value
+                fdiv t4, t2, SMOKE.DEFAULT_LIFESPAN
+                fmul t4, 255.0
+                fcti t4
                 pow t3, 2, t3
-                div t3, 255, t3 # Use a dimmer color when zoomed out
+                div t3, t4, t3 # Use a dimmer color when zoomed out
                 clp t3, 1, 255
                 sbpx t0, t1, t3
             @endif2:
