@@ -2154,7 +2154,7 @@ update_collisions:
         fsub a0, t0, t2 # dx
         fsub a1, t1, t3 # dy
         fadd t8, a0, a1
-        cmp eq, t8, 0.0
+        cmp feqa, t8, 0.0
         fsub t8, a1, 1.0
         mvc a1, t8
         cal normal_vector
@@ -2586,7 +2586,7 @@ player_move:
     @if_grounded:
         lod u8t, cr, PLAYER.is_grounded
         jfs @else+
-        cmp neq, s0, 0.0
+        cmp fneqa, s0, 0.0
         jfs @endif+
         lod i8t, t0, PLAYER.parent_body_index
         cmp lt, t0, 0
@@ -2648,7 +2648,7 @@ player_move:
         str f32t, PLAYER.rot, t2
     @endif:
     @flip_sprite:
-        cmp neq, s0, 0.0
+        cmp fneqa, s0, 0.0
         jfs @end+
         mov t0, 0
         cmp flt, s0, 0.0
@@ -2961,7 +2961,7 @@ get_gravity_vector:
     fpow t2, t0, 2.0
     fpow t3, t1, 2.0
     fadd t2, t3 # r^2
-    cmp eq, t2, 0.0
+    cmp feqa, t2, 0.0
     mvc a0, 0.0
     mvc a1, 0.0
     mvc a2, 0.0
@@ -4147,9 +4147,9 @@ move_camera:
     mov t15, zr # Object counter
     mov t13, zr
     lod u8t, t14, system_bodies_count
-    cmp eq, a0, 0.0
+    cmp feqa, a0, 0.0
     mov t0, cr
-    cmp eq, a1, 0.0
+    cmp feqa, a1, 0.0
     and cr, t0
     jtr @end_move+
     @loop:
@@ -4509,7 +4509,7 @@ check_editor_input:
             neg t4, t3
             max t1, t4
             add t3, t1
-            fmax t3, 1
+            fmax t3, 1.0
             ste u16t, BODY.LUM, t3
             str u16t, visible_editor_value_x, t3
             str i8t, visible_editor_value_scale, t2
