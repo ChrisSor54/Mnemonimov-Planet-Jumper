@@ -390,7 +390,7 @@ _start: # Runs once when the VM starts.
     mov a0, 0.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
-    mov a3, 766.96 # VELOCITY Y
+    mov a3, -766.96 # VELOCITY Y
     mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 250.0 # RADIUS
     mov a6, 8.0*10**6 # MASS
@@ -402,7 +402,7 @@ _start: # Runs once when the VM starts.
     mov a0, -350.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
-    mov a3, 766.96 - 151.19 # VELOCITY Y
+    mov a3, -766.96 + 151.19 # VELOCITY Y
     mov a4, 2*PI/5 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 10.0 # RADIUS
     mov a6, 5.0*10**4 # MASS
@@ -414,7 +414,7 @@ _start: # Runs once when the VM starts.
     mov a0, -5000.0 # X
     mov a1, 0.0 # Y
     mov a2, 0.0 # VELOCITY X
-    mov a3, 830.45 # VELOCITY Y
+    mov a3, -830.45 # VELOCITY Y
     mov a4, 0.0286 # ROTATIONAL ANGULAR VELOCITY
     mov a5, 100.0 # RADIUS
     mov a6, 65.0*10**5 # MASS --- This one is tricky to take off from, but it's possible!
@@ -425,7 +425,7 @@ _start: # Runs once when the VM starts.
     # Planet C, a large gas giant in a distant orbit. Don't fall in!
     mov a0, -34000.0 # X
     mov a1, -84000.0 # Y
-    mov a2, 487.95 # VELOCITY X
+    mov a2, -487.95 # VELOCITY X
     mov a3, 0.0 # VELOCITY Y
     mov a4, 2*PI/600 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 1000.0 # RADIUS
@@ -437,7 +437,7 @@ _start: # Runs once when the VM starts.
     # Planet C's larger, darker moon. Perhaps it hosts alien life?
     mov a0, -34000.0 # X
     mov a1, -(84000.0 + 1000.0 + 2000.0) # Y
-    mov a2, 487.95 + 244.95 # VELOCITY X
+    mov a2, -487.95 + 244.95 # VELOCITY X
     mov a3, 0.0 # VELOCITY Y
     mov a4, 0.0 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 300.0 # RADIUS
@@ -449,7 +449,7 @@ _start: # Runs once when the VM starts.
     # Planet C's smaller, brighter moon. Has a nice spin.
     mov a0, -34000.0 # X
     mov a1, -(84000.0 - 1000.0 - 1000.0) # Y
-    mov a2, 487.95 - 300.0 # VELOCITY X
+    mov a2, -487.95 + 300.0 # VELOCITY X
     mov a3, 0.0 # VELOCITY Y
     mov a4, PI/12 # ROTATIONAL ANGLUAR VELOCITY
     mov a5, 40.0 # RADIUS
